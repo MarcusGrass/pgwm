@@ -46,9 +46,8 @@ impl BatChecks {
                 panic!("Found a battery check in ascending order, descending order necessary");
             } else if checks[ind].above == last {
                 panic!("Fonud two battery checks on the same threshold");
-            } else {
-                last = checks[ind].above;
             }
+            last = checks[ind].above;
             ind += 1;
         }
         Self { checks }
