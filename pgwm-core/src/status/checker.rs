@@ -317,7 +317,7 @@ pub struct CheckResult {
 }
 
 pub struct CheckSubmitAdvice {
-    pub submit_indices: heapless::FnvIndexSet<NextCheck, { STATUS_CHECKS.len() }>,
+    pub submit_indices: heapless::index_set::FnvIndexSet<NextCheck, { STATUS_CHECKS.len() }>,
 }
 
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
