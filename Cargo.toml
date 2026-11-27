@@ -30,7 +30,7 @@ x11-keysyms = { version = "0.1.0", features = ["miscellany", "latin1"] }
 atoi = { version = "3.1.1", default-features = false }
 
 hashbrown = { version = "0.15.2", default-features = false }
-heapless = { version = "0.9.3", default-features = false }
+heapless = { version = "0.9.4", default-features = false }
 
 smallmap = { version = "1.4.2", default-features = false }
 time = { version = "0.3.36", default-features = false }
