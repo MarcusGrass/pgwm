@@ -259,13 +259,13 @@ impl<'a> BarManager<'a> {
         let bg = state.colors.status_bar_background();
         let text_col = state.colors.status_bar_text();
 
-        for i in 0..state.monitors.len() {
-            for section in &state.monitors[i].bar_geometry.status.components {
+        for mon in &state.monitors {
+            for section in &mon.bar_geometry.status.components {
                 let status_position = section.position;
-                let src_y = state.monitors[i].dimensions.y;
+                let src_y = mon.dimensions.y;
                 self.font_drawer.draw(
                     call_wrapper,
-                    &state.monitors[i].bar_win,
+                    &mon.bar_win,
                     &section.display,
                     pgwm_core::config::STATUS_SECTION,
                     Dimensions::new(

@@ -112,8 +112,8 @@ impl State {
 
     #[must_use]
     pub fn find_monitor_at(&self, origin: (i16, i16)) -> Option<usize> {
-        for i in 0..self.monitors.len() {
-            let dimensions = &self.monitors[i].dimensions;
+        for (i, mon) in self.monitors.iter().enumerate() {
+            let dimensions = &mon.dimensions;
             if origin.0 >= dimensions.x && origin.0 <= dimensions.width + dimensions.x {
                 return Some(i);
             }

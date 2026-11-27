@@ -1305,8 +1305,7 @@ impl CallWrapper {
                             .ok()
                             .and_then(|cc| cc.await_card(self).ok())
                             .unwrap_or_default()
-                            .map(|win| win.to_string())
-                            .unwrap_or_default(),
+                            .map_or_default(|win| win.to_string()),
                         "WM_PROTOCOLS" => {
                             let protocols = self
                                 .get_protocols(win)?
@@ -1841,7 +1840,7 @@ impl WindowTypesCookie {
             .inner
             .reply(&mut call_wrapper.uring, &mut call_wrapper.xcb_state)?
             .value32()
-            .map(|it| {
+            .map_or_default(|it| {
                 let mut window_types = heapless::Vec::new();
                 for atom in it {
                     if atom
@@ -1911,8 +1910,7 @@ impl WindowTypesCookie {
                     }
                 }
                 window_types
-            })
-            .unwrap_or_default();
+            });
         Ok(types)
     }
 }
@@ -1930,7 +1928,7 @@ impl ProtocolsCookie {
             .inner
             .reply(&mut call_wrapper.uring, &mut call_wrapper.xcb_state)?
             .value32()
-            .map(|it| {
+            .map_or_default(|it| {
                 let mut protocols = heapless::Vec::new();
                 for atom in it {
                     if atom
@@ -1956,8 +1954,7 @@ impl ProtocolsCookie {
                     }
                 }
                 protocols
-            })
-            .unwrap_or_default();
+            });
         Ok(protocols)
     }
 }
