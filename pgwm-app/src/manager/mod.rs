@@ -974,16 +974,11 @@ impl<'a> Manager<'a> {
             // Grabbed pointer on root makes the target event.child
             && event.child.0 != state.screen.root
             && event.child.0 != xcb_rust_protocol::NONE
-            && state
-            .input_focus
-            .is_none_or(|win| win == event.child.0)
         {
-            if let Some(window) = state
-                .workspaces
-                .get_managed_win(event.child.0)
-                .map(|mw| mw.window)
-            {
-                self.try_focus_window(call_wrapper, window, state)?;
+            let window = event.child.0;
+            if state.input_focus == Some(window) {
+                Self::conditional_ungrab_pointer(call_wrapper, state)?;
+            } else if self.try_focus_window(call_wrapper, window, state)? {
                 pgwm_utils::debug!("Updated focus to win: {}", window);
             }
             // No window targeted, check which monitor we're on
@@ -1241,10 +1236,7 @@ impl<'a> Manager<'a> {
         win: Window,
         state: &mut State,
     ) -> Result<()> {
-        if state
-            .input_focus
-            .is_some_and(|focused| focused != win)
-        {
+        if state.input_focus.is_some_and(|focused| focused != win) {
             if let Some((ws_ind, changed)) = state.workspaces.set_wants_focus(win, true) {
                 if changed {
                     Self::set_border_urgent(call_wrapper, win, state)?;
@@ -1502,11 +1494,7 @@ impl<'a> Manager<'a> {
         if state.workspaces.tab_focus_window(win) {
             // This avoids redrawing when focusing back to a tabbed window, on an intra-window
             // focus switch we still want to redraw
-            if state.focused_mon != mon_ind
-                || state.monitors[mon_ind]
-                    .last_focus
-                    .is_none_or(|mw| mw == win)
-            {
+            if state.focused_mon != mon_ind || state.monitors[mon_ind].last_focus != Some(win) {
                 pgwm_utils::debug!("Redrawing tab on focus change");
                 self.drawer.draw_on(call_wrapper, mon_ind, false, state)?;
             }
