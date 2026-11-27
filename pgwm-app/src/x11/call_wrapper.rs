@@ -974,6 +974,56 @@ impl CallWrapper {
         self.do_configure(window, cfg, state)
     }
 
+    pub(crate) fn notify_unchanged_geometry(
+        &mut self,
+        request: &ConfigureRequestEvent,
+    ) -> Result<()> {
+        let geometry = self
+            .get_dimensions(request.window)?
+            .inner
+            .reply(&mut self.uring, &mut self.xcb_state)?;
+        // Can't respond, might be a destroyed window.
+        if geometry.response_type == 0 {
+            return Ok(());
+        }
+        // Spec says it needs to be the border width the client requested,
+        // OR the last border width the client requested,
+        // OR neither if the client has never requested a border width.
+        // Since we don't keep track of previous requested border width we're only spec-compliant
+        // on option 1 and 3 there.
+        // <https://xorg.freedesktop.org/archive/current/doc/xorg-docs/icccm/icccm.html#Configuring_the_Window>
+        let border_width = if request.value_mask.0 & ConfigWindow::BORDER_WIDTH.0 != 0 {
+            request.border_width
+        } else {
+            geometry.border_width
+        };
+        let offset = i32::from(geometry.border_width) - i32::from(border_width);
+        let x = (i32::from(geometry.x) + offset) as i16;
+        let y = (i32::from(geometry.y) + offset) as i16;
+
+        let mut event = [0; 32];
+        event[0] = xcb_rust_protocol::proto::xproto::CONFIGURE_NOTIFY_EVENT;
+        // event
+        event[4..8].copy_from_slice(&request.window.to_ne_bytes());
+        // window
+        event[8..12].copy_from_slice(&request.window.to_ne_bytes());
+        event[16..18].copy_from_slice(&x.to_ne_bytes());
+        event[18..20].copy_from_slice(&y.to_ne_bytes());
+        event[20..22].copy_from_slice(&geometry.width.to_ne_bytes());
+        event[22..24].copy_from_slice(&geometry.height.to_ne_bytes());
+        event[24..26].copy_from_slice(&border_width.to_ne_bytes());
+        send_event(
+            &mut self.uring,
+            &mut self.xcb_state,
+            0,
+            request.window.into(),
+            EventMask::STRUCTURE_NOTIFY,
+            &event,
+            true,
+        )?;
+        Ok(())
+    }
+
     // When windows themselves ask to configure resultant mapping should not be ignored, so no need to ignore child-sequences here
     pub(crate) fn configure_from_request(&mut self, event: &ConfigureRequestEvent) -> Result<()> {
         let mut cfg = ConfigureWindowValueList::default();

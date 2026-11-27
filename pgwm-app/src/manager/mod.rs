@@ -796,11 +796,17 @@ impl<'a> Manager<'a> {
         event: ConfigureRequestEvent,
         state: &mut State,
     ) -> Result<()> {
-        // Don't allow reconfiguration of tiled windows
-        if !state.workspaces.is_managed_tiled(event.window) {
-            call_wrapper.configure_from_request(&event)?;
+        if state.workspaces.is_managed_tiled(event.window) {
+            // Applications aren't allowed to change the size of tiled windows.
+            // However, the WM should respond with a ConfigureNotify even if no resize happens.
+            // Some Frameworks, such as GTK freezes operation until that response arrives,
+            // so we need to respond with the old (retained) geometry, so that it can continue
+            // running.
+            // TLDR: Spec says we need to respond here <https://xorg.freedesktop.org/archive/current/doc/xorg-docs/icccm/icccm.html#Configuring_the_Window>
+            call_wrapper.notify_unchanged_geometry(&event)
+        } else {
+            call_wrapper.configure_from_request(&event)
         }
-        Ok(())
     }
 
     pub(crate) fn handle_button_press(
