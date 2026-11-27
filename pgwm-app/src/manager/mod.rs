@@ -1,4 +1,5 @@
 use alloc::vec::Vec;
+use tiny_std::eprintln;
 use xcb_rust_protocol::cookie::FixedCookie;
 use xcb_rust_protocol::helpers::properties::WmHints;
 use xcb_rust_protocol::proto::xproto::{
@@ -199,6 +200,10 @@ impl<'a> Manager<'a> {
                 }
             }
             Action::Close => {
+                let win = focus_fallback_origin(origin, state);
+                self.close_or_kill(call_wrapper, win, state)?;
+            }
+            Action::ForceClose => {
                 let win = focus_fallback_origin(origin, state);
                 self.unmanage_and_kill(call_wrapper, win, state)?;
             }
@@ -688,7 +693,10 @@ impl<'a> Manager<'a> {
         {
             self.unmanage(call_wrapper, event.window, state)?;
         }
-
+        // When a window isn't managed anymore the WM-state should be dropped.
+        // This WM doesn't pick up windows that are already managed, so this request being
+        // 'mistaken' is unlikely, even if we didn't hit the managed branch.
+        call_wrapper.delete_state(event.window)?;
         Ok(())
     }
 
@@ -1031,7 +1039,7 @@ impl<'a> Manager<'a> {
                 call_wrapper.set_extents(event.window, state.window_border_width)?;
             }
             SupportedAtom::NetCloseWindow => {
-                self.unmanage_and_kill(call_wrapper, event.window, state)?;
+                self.close_or_kill(call_wrapper, event.window, state)?;
             }
             SupportedAtom::NetActiveWindow | SupportedAtom::NetWmStateDemandsAttention => {
                 self.make_window_urgent(call_wrapper, event.window, state)?;
@@ -2047,6 +2055,30 @@ impl<'a> Manager<'a> {
             }
         }
         Ok(())
+    }
+
+    fn close_or_kill(
+        &self,
+        call_wrapper: &mut CallWrapper,
+        win: Window,
+        state: &mut State,
+    ) -> Result<()> {
+        match call_wrapper
+            .get_protocols(win)
+            .and_then(|p| p.await_protocols(call_wrapper))
+        {
+            Ok(p) => {
+                if p.contains(&Protocol::Delete) {
+                    call_wrapper.send_delete(win)
+                } else {
+                    self.unmanage_and_kill(call_wrapper, win, state)
+                }
+            }
+            Err(e) => {
+                eprintln!("failed to get protocols when closing, unmanaging immediately: {e}");
+                self.unmanage_and_kill(call_wrapper, win, state)
+            }
+        }
     }
 
     fn unmanage_and_kill(

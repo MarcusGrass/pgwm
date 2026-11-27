@@ -502,7 +502,7 @@ const MOD_KEY: ModMask = ModMask::FOUR;
 /// others and used more concisely as `XK_b`.
 /// The third parameter is the action that should be taken when the mods and key gets pressed.
 /// It's an enum of which all values are exemplified in the below default configuration.
-pub const KEYBOARD_MAPPINGS: [KeyboardMapping; 41] = [
+pub const KEYBOARD_MAPPINGS: [KeyboardMapping; 42] = [
     // Shows or hides the top bar
     KeyboardMapping::new(MOD_KEY, XK_b, Action::ToggleBar),
     // Focuses the (logically) previous window of the focused workspace (if any)
@@ -550,8 +550,14 @@ pub const KEYBOARD_MAPPINGS: [KeyboardMapping; 41] = [
     KeyboardMapping::new(ModMask(MOD_KEY.0 | ModMask::SHIFT.0), XK_r, Action::Restart),
     // Send a window to logically 0th position of the tiling stack
     KeyboardMapping::new(MOD_KEY, XK_Return, Action::SendToFront),
-    // Close a window
+    // Sends a close request to a window
     KeyboardMapping::new(ModMask(MOD_KEY.0 | ModMask::SHIFT.0), XK_c, Action::Close),
+    // Force closes a window
+    KeyboardMapping::new(
+        ModMask(MOD_KEY.0 | ModMask::SHIFT.0),
+        XK_d,
+        Action::ForceClose,
+    ),
     // Gracefully exit the WM
     KeyboardMapping::new(ModMask(MOD_KEY.0 | ModMask::SHIFT.0), XK_q, Action::Quit),
     // Unfloat a tiling window, placing it at the 0th position of the tile-set
@@ -695,6 +701,7 @@ pub enum Action {
     Restart,
     Spawn(&'static UnixStr, &'static [&'static UnixStr]),
     Close,
+    ForceClose,
     ToggleWorkspace(usize),
     SendToWorkspace(usize),
     SendToFront,

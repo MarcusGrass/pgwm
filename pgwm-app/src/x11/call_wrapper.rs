@@ -709,7 +709,19 @@ impl CallWrapper {
             win,
             self.name_to_atom.get(&WM_STATE).unwrap().value,
             self.name_to_atom.get(&WM_STATE).unwrap().value,
-            &[state.get_value()],
+            // <https://xorg.freedesktop.org/archive/current/doc/xorg-docs/icccm/icccm.html#WM_STATE_Property>
+            &[state.get_value(), NONE],
+            true,
+        )?;
+        Ok(())
+    }
+
+    pub(crate) fn delete_state(&mut self, win: Window) -> Result<()> {
+        delete_property(
+            &mut self.uring,
+            &mut self.xcb_state,
+            win,
+            self.name_to_atom.get(&WM_STATE).unwrap().value,
             true,
         )?;
         Ok(())

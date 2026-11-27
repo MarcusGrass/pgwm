@@ -38,7 +38,8 @@ Spawning applications like this removes the need to do things through a terminal
 Within a workspace the mouse can be used to select which window is focused by the WM. 
 Focused is both contextual for the WM and x11, the focused window is the window that receives 
 input such as that from a keyboard and mouse, as well as which window will be affected by WM-actions such as close.
-Close, default `mod+shift+c` will close the focused window. By default the focused window is displayed with a white border, 
+Close, default `mod+shift+c` will send a close the focused window, a close may be intercepted by the application (for example asking you if you want to save). 
+Use `mod+shift+d` to close more aggressively. By default the focused window is displayed with a white border, 
 border size and color can be configured.
 
 A window which gets mouse-movement over it becomes focused, focused can also be cycled between windows with key-bindings, 
