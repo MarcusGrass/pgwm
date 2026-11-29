@@ -6,4 +6,4 @@ cargo hack clippy -p pgwm-app --feature-powerset -- -D warnings
 cargo hack test -p pgwm-core --feature-powerset
 cargo test -p pgwm-app --all-features
 # Make sure dependencies don't have any advisories or weird licensing
-cargo deny --all-features --frozen --locked check
+cargo deny --all-features check
